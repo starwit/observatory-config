@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +17,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import de.starwit.persistence.repository.DetectionObjectSummaryRepository;
 import jakarta.annotation.PostConstruct;
 
 /**
@@ -40,6 +42,9 @@ public class RecordingPartitionService {
 
     @Autowired
     private PartitionDdlProvisioner ddlProvisioner;
+
+    @Autowired
+    private DetectionObjectSummaryRepository summaryRepository;
 
     private boolean partitioningSupported;
 
@@ -110,12 +115,36 @@ public class RecordingPartitionService {
 
         List<PartitionInfoDto> partitions = ddlProvisioner.fetchPartitions(PARENT_TABLE);
 
+        List<PartitionInfoDto> remaining = new ArrayList<>();
         for (PartitionInfoDto partition : partitions) {
             if (partition.getToBound().isBefore(cutoff)) {
                 log.info("Dropping partition with range FROM {} TO {}", partition.getFromBound(),
                         partition.getToBound());
                 ddlProvisioner.dropPartition(partition.getName());
+            } else {
+                remaining.add(partition);
             }
+        }
+
+        dropExpiredObjectSummaries(remaining);
+    }
+
+    /**
+     * Removes summaries of objects without any remaining detections, so the summary ages out with the detections.
+     */
+    private void dropExpiredObjectSummaries(List<PartitionInfoDto> remainingPartitions) {
+        Optional<OffsetDateTime> oldestDetectionBound = remainingPartitions.stream()
+                .map(PartitionInfoDto::getFromBound)
+                .min(Comparator.naturalOrder());
+        if (oldestDetectionBound.isEmpty()) {
+            return;
+        }
+        try {
+            int deleted = summaryRepository.deleteEndedBefore(oldestDetectionBound.get());
+            log.info("Deleted {} detection object summaries ending before {}", deleted, oldestDetectionBound.get());
+        } catch (RuntimeException e) {
+            // Not critical: stale summaries only show up outside the recorded interval and are retried next run
+            log.error("Failed to delete expired detection object summaries", e);
         }
     }
 }
