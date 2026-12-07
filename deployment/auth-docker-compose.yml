@@ -12,9 +12,11 @@ services:
       PGDATA: /var/lib/postgresql/data
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U keycloak'] 
-      interval: 5s
-      timeout: 60s
-      retries: 30
+      interval: 10s
+      timeout: 2s
+      retries: 3
+      start_period: 60s
+      start_interval: 500ms
     volumes:
       - keycloak-db:/var/lib/postgresql/data
 

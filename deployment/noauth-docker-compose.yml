@@ -10,13 +10,29 @@ services:
       PGDATA: /var/lib/postgresql/data
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U observatoryconfig']
-      interval: 5s
-      timeout: 60s
-      retries: 30
+      interval: 10s
+      timeout: 2s
+      retries: 3
+      start_period: 60s
+      start_interval: 500ms
     volumes:
       - db:/var/lib/postgresql/data
     ports:
       - "5433:5432"
+
+  valkey:
+    image: valkey/valkey:8
+    # no persistence: disable RDB snapshots and AOF
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 10s
+      timeout: 2s
+      retries: 3
+      start_period: 60s
+      start_interval: 500ms
+    ports:
+      - "6379:6379"
 
 volumes:
   db:
