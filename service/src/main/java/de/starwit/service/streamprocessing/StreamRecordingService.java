@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.stream.Subscription;
 import org.springframework.data.redis.connection.stream.MapRecord;
+import org.springframework.data.redis.connection.stream.ReadOffset;
 import org.springframework.data.redis.connection.stream.StreamOffset;
 import org.springframework.data.redis.stream.StreamMessageListenerContainer;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -49,8 +50,11 @@ public class StreamRecordingService {
         for (String streamId : availableStreams) {
             if (streamsToRecord.contains(streamId) && !streamToSubscription.containsKey(streamId)) {
                 log.info("Added saving subscription for " + streamId);
+                // lastConsumed() continues after the last received message (without a consumer group it starts at the
+                // newest message). latest() would read from "$" on every poll and skip everything that arrives while
+                // a message is being saved.
                 Subscription subscription = streamMessageListenerContainer.receive(
-                        StreamOffset.latest(streamId), messageListener::handleSavingMessage);
+                        StreamOffset.create(streamId, ReadOffset.lastConsumed()), messageListener::handleSavingMessage);
                 streamToSubscription.put(streamId, subscription);
             }
         }
