@@ -37,6 +37,8 @@ public class StreamAvailabilityService {
 
     private final Set<String> availableStreams = ConcurrentHashMap.newKeySet();
 
+    private volatile boolean connected = false;
+
     /**
      * @return the SAE streams that have received messages recently, as determined
      *         by the latest monitoring run.
@@ -45,8 +47,32 @@ public class StreamAvailabilityService {
         return availableStreams.stream().toList();
     }
 
+    /**
+     * @return whether Redis/Valkey was reachable during the latest monitoring run.
+     */
+    public boolean isConnected() {
+        return connected;
+    }
+
     @Scheduled(fixedRate = 2000)
     public void refreshAvailableStreams() {
+        try {
+            updateAvailableStreams();
+            if (!connected) {
+                log.info("Connection to Redis/Valkey is available");
+            }
+            connected = true;
+        } catch (RuntimeException e) {
+            if (connected) {
+                log.warn("Connection to Redis/Valkey lost, live data is not available: {}", e.getMessage());
+            }
+            connected = false;
+            this.availableStreams.clear();
+            this.previouslyActiveStreams = new HashSet<>();
+        }
+    }
+
+    private void updateAvailableStreams() {
         // Get the set of available streams
         Set<String> allKeys = redisTemplate.keys("*");
 

@@ -14,6 +14,7 @@ import SavedTrajectoryDrawer from "../visualizer/SavedTrajectoriesDrawer";
 import TrajectoryDrawer from "../visualizer/TrajectoryDrawer";
 import ObservationAreaDialog, {MODE as ObservationAreaDialogMode} from "./ObservationAreaDialog";
 import ObservationAreaSelect from "./ObservationAreaSelect";
+import useLiveDataStatus from "../../commons/liveData/useLiveDataStatus";
 
 function ObservationAreaDetail(props) {
 
@@ -38,6 +39,10 @@ function ObservationAreaDetail(props) {
     const imageRest = useMemo(() => new ImageRest(), []);
 
     const annotatorRef = useRef(null);
+
+    // Warns the user if no live data is available for the selected area's stream
+    const liveDataStatus = useLiveDataStatus(liveTrajectoriesActive, selectedArea?.saeStreamKey);
+    const brokerConnected = liveDataStatus?.brokerConnected !== false;
 
     useEffect(() => {
         reloadObservationAreas();
@@ -196,6 +201,8 @@ function ObservationAreaDetail(props) {
                                         )}
                                         {liveTrajectoriesActive &&
                                             <TrajectoryDrawer
+                                                // remount to re-subscribe once Redis/Valkey is reachable again
+                                                key={brokerConnected ? "connected" : "disconnected"}
                                                 stream={selectedArea.saeStreamKey}
                                                 width={width}
                                             />

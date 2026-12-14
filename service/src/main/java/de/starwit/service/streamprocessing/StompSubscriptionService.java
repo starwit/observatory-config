@@ -86,6 +86,12 @@ public class StompSubscriptionService implements ApplicationListener<AbstractSub
         // Make sure that there is an active subscription for all active destinations
         // (i.e. with sessions attached)
         for (String destination : activeDestinations) {
+            // A subscription is cancelled when reading from Redis fails (e.g. connection lost), so replace it
+            Subscription existing = destinationToSubscription.get(destination);
+            if (existing != null && !existing.isActive()) {
+                streamMessageListenerContainer.remove(existing);
+                destinationToSubscription.remove(destination);
+            }
             if (!destinationToSubscription.containsKey(destination)) {
                 String streamId = streamIdFromDestination(destination);
                 log.info("Added subscription for " + streamId);

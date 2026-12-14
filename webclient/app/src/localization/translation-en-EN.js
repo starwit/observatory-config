@@ -146,6 +146,8 @@ const translationEnEN = {
     "confirm.dialog.title": "Confirm the Dialog Title",
     "confirm.dialog.description": "Confirm the Dialog Description",
     "map.live": "Enable Live Tracking",
+    "liveData.unavailable.broker": "No live data available: the connection to the data source (Redis/Valkey) is down.",
+    "liveData.unavailable.stream": "No live data available for stream \"{{stream}}\".",
     "observationArea.showSavedTrajectories": "Show Saved Trajectories",
     "observationArea.trajectoryFilter.label": "Filter saved trajectories by class",
     "observationArea.trajectoryFilter.allClasses": "Show All",

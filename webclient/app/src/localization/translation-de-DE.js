@@ -146,6 +146,8 @@ const translationDeDE = {
     "confirm.dialog.title": "Bestätigen des Dialog Titels",
     "confirm.dialog.description": "Bestätigen der Dialog Beschreibung",
     "map.live": "Livedaten anzeigen",
+    "liveData.unavailable.broker": "Keine Livedaten verfügbar: Die Verbindung zur Datenquelle (Redis/Valkey) ist unterbrochen.",
+    "liveData.unavailable.stream": "Für Stream \"{{stream}}\" sind keine Livedaten verfügbar.",
     "observationArea.showSavedTrajectories": "Trajektorien anzeigen",
     "observationArea.trajectoryFilter.label": "Gespeicherte Trajektorien nach Klasse filtern",
     "observationArea.trajectoryFilter.allClasses": "Alle anzeigen",

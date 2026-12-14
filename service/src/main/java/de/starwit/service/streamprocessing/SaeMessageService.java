@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import de.starwit.persistence.entity.DetectionEntity;
 import de.starwit.persistence.repository.DetectionRepository;
+import de.starwit.service.dto.LiveDataStatusDto;
 import de.starwit.service.dto.TrajectoryDto;
 import de.starwit.visionapi.Sae.BoundingBox;
 import de.starwit.visionapi.Sae.Detection;
@@ -44,6 +45,13 @@ public class SaeMessageService {
             return List.of();
         }
         return streamMonitorService.getAvailableStreams();
+    }
+
+    public LiveDataStatusDto getLiveDataStatus() {
+        if (streamMonitorService == null || !streamMonitorService.isConnected()) {
+            return new LiveDataStatusDto(false, List.of());
+        }
+        return new LiveDataStatusDto(true, streamMonitorService.getAvailableStreams());
     }
 
     public void publishStompMessage(SaeMessage saeMessage, String streamId) {
