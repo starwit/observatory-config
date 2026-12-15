@@ -1,10 +1,10 @@
 import {BitmapLayer, IconLayer, ScatterplotLayer, SolidPolygonLayer} from "@deck.gl/layers";
 import {TileLayer} from "@deck.gl/geo-layers";
 import {Box} from "@mui/material";
-import MessageRest from "../../services/MessageRest";
 import WebSocketClient from "../../services/WebSocketClient";
 import cameraicon from "./../../assets/images/camera3.png";
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
+import useLiveDataStatus from '../../commons/liveData/useLiveDataStatus';
 import DeckGL from "@deck.gl/react";
 import MapMenuLayout from '../../commons/mapMenu/MapMenuLayout';
 import ObservationMapMenu from '../../commons/mapMenu/ObservationMapMenu';
@@ -25,30 +25,29 @@ const ICON_MAPPING = {
 function ObservationAreaMap(props) {
     const {data, onLoad, viewState, onSelect, showLive, onToggleLive} = props;
 
-    const messageRest = useMemo(() => new MessageRest(), []);
     const wsClient = useRef(new WebSocketClient());
 
     const [streams, setStreams] = useState([]);
     const [markerList, setMarkerList] = useState({});
     const [selectedClassIds, setSelectedClassIds] = useState([]);
+
+    // Warns the user if no live data is available and tracks which streams currently deliver data
+    const liveDataStatus = useLiveDataStatus(showLive);
+    const availableStreams = liveDataStatus?.availableStreams ?? [];
+    const availableStreamsKey = [...availableStreams].sort().join();
+
+    // (Re-)subscribe whenever the set of available streams changes, e.g. after Valkey is reachable again
     useEffect(() => {
-        messageRest.getAvailableStreams().then(response => {
-            const streams = response.data ?? [];
-            setStreams(streams);
-
-            wsClient.current.setup(handleMessage, streams);
-        });
-        return () => wsClient.current.disconnect();
-    }, []);
-
-    useEffect(() => {
-        if (showLive) {
-            wsClient.current.connect();
-        } else {
-            wsClient.current.disconnect();
-
+        setStreams(availableStreams);
+        setMarkerList({});
+        if (!showLive || availableStreams.length === 0) {
+            return;
         }
-    }, [showLive]);
+        const client = wsClient.current;
+        client.setup(handleMessage, availableStreams);
+        client.connect();
+        return () => client.disconnect();
+    }, [showLive, availableStreamsKey]);
 
     // Handle incoming messages from WebSocket
     function handleMessage(trackedObjectList, streamId) {

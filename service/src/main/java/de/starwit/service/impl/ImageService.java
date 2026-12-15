@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Range;
 import org.springframework.data.redis.connection.Limit;
 import org.springframework.data.redis.connection.stream.ByteRecord;
@@ -160,8 +161,15 @@ public class ImageService implements ServiceInterface<ImageEntity, ImageReposito
         // Read the entry with binary field values: raw protobuf (proto_data) is not valid UTF-8, so the String
         // hash-value serializer of the shared template would corrupt it.
         byte[] rawKey = frameStreamKey.getBytes(StandardCharsets.UTF_8);
-        List<ByteRecord> records = redisTemplate.execute((RedisCallback<List<ByteRecord>>) connection -> connection
-                .streamCommands().xRevRange(rawKey, Range.unbounded(), Limit.limit().count(1)));
+        List<ByteRecord> records;
+        try {
+            records = redisTemplate.execute((RedisCallback<List<ByteRecord>>) connection -> connection
+                    .streamCommands().xRevRange(rawKey, Range.unbounded(), Limit.limit().count(1)));
+        } catch (DataAccessException e) {
+            LOG.warn("Cannot read frame stream {}, Valkey/Redis is not reachable: {}", frameStreamKey, e.getMessage());
+            throw new NotificationException("error.image.renew.valkeyunavailable",
+                    "Cannot fetch image because Valkey/Redis is not reachable.");
+        }
 
         if (records == null || records.isEmpty()) {
             throw new NotificationException("error.image.renew.noframe",

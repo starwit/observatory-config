@@ -1,5 +1,7 @@
 package de.starwit.service.streamprocessing;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -16,6 +18,7 @@ import org.springframework.data.redis.connection.stream.StreamOffset;
 import org.springframework.data.redis.stream.StreamMessageListenerContainer;
 import org.springframework.data.redis.stream.Subscription;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.messaging.AbstractSubProtocolEvent;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
@@ -34,9 +37,17 @@ public class StompSubscriptionService implements ApplicationListener<AbstractSub
     @Autowired
     private SaeMessageListener messageService;
 
+    @Autowired
+    private StreamAvailabilityService streamAvailabilityService;
+
     private Map<String, List<String>> sessionIdToDestinations = new HashMap<>();
 
-    private Map<String, Subscription> destinationToSubscription = new HashMap<>();
+    private static final Duration MIN_AGE = Duration.ofSeconds(2);
+
+    private Map<String, StreamSubscription> destinationToSubscription = new HashMap<>();
+
+    private record StreamSubscription(Subscription subscription, Instant createdAt) {
+    }
 
     @Override
     public synchronized void onApplicationEvent(AbstractSubProtocolEvent event) {
@@ -87,25 +98,50 @@ public class StompSubscriptionService implements ApplicationListener<AbstractSub
         // (i.e. with sessions attached)
         for (String destination : activeDestinations) {
             if (!destinationToSubscription.containsKey(destination)) {
-                String streamId = streamIdFromDestination(destination);
-                log.info("Added subscription for " + streamId);
-                Subscription subscription = streamMessageListenerContainer.receive(StreamOffset.latest(streamId),
-                        messageService::handleMessage);
-                destinationToSubscription.put(destination, subscription);
+                destinationToSubscription.put(destination, subscribe(destination));
+                log.info("Added subscription for " + streamIdFromDestination(destination));
             }
         }
 
         // Remove subscriptions that are not longer needed
         for (String destination : subscribedDestinations) {
             if (!activeDestinations.contains(destination)) {
-                Subscription subToRemove = destinationToSubscription.remove(destination);
+                StreamSubscription subToRemove = destinationToSubscription.remove(destination);
                 if (subToRemove != null) {
-                    streamMessageListenerContainer.remove(subToRemove);
+                    streamMessageListenerContainer.remove(subToRemove.subscription());
                 }
                 log.info("Removed subscription for " + streamIdFromDestination(destination));
             }
         }
 
+    }
+
+    /**
+     * A subscription is cancelled when reading from Redis fails (e.g. connection lost), so replace cancelled ones.
+     * A subscription whose polling task has not started yet is inactive as well, and removing it would leave its task
+     * running untracked. Tasks start within milliseconds, so only subscriptions older than {@link #MIN_AGE} are
+     * considered cancelled. While Redis is unreachable, replacements would fail right away, so wait until it is back.
+     */
+    @Scheduled(fixedRate = 2000)
+    public synchronized void replaceCancelledSubscriptions() {
+        if (!streamAvailabilityService.isConnected()) {
+            return;
+        }
+        Instant cutoff = Instant.now().minus(MIN_AGE);
+        destinationToSubscription.replaceAll((destination, existing) -> {
+            if (existing.subscription().isActive() || existing.createdAt().isAfter(cutoff)) {
+                return existing;
+            }
+            log.debug("Replacing cancelled subscription for " + streamIdFromDestination(destination));
+            streamMessageListenerContainer.remove(existing.subscription());
+            return subscribe(destination);
+        });
+    }
+
+    private StreamSubscription subscribe(String destination) {
+        Subscription subscription = streamMessageListenerContainer.receive(
+                StreamOffset.latest(streamIdFromDestination(destination)), messageService::handleMessage);
+        return new StreamSubscription(subscription, Instant.now());
     }
 
     private String streamIdFromDestination(String destination) {

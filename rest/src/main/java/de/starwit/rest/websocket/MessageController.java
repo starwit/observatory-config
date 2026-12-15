@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import de.starwit.service.dto.LiveDataStatusDto;
 import de.starwit.service.streamprocessing.SaeMessageService;
 import io.swagger.v3.oas.annotations.Operation;
 
@@ -25,5 +26,11 @@ public class MessageController {
     @GetMapping(value = "/streams")
     public List<String> getMessageStreams() {
         return saeMessageService.getAvailableStreams();
+    }
+
+    @Operation(summary = "get availability of live data (Redis/Valkey connection and active streams)")
+    @GetMapping(value = "/status")
+    public LiveDataStatusDto getLiveDataStatus() {
+        return saeMessageService.getLiveDataStatus();
     }
 }
