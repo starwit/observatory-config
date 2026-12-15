@@ -139,6 +139,7 @@ const translationDeDE = {
     "error.image.notunique": "Namen müssen gesetzt und eindeutig sein!",
     "error.recording.novalkey": "Aufzeichnung nicht verfügbar: Es ist keine Valkey-Verbindung konfiguriert.",
     "error.image.renew.noredis": "Bild konnte nicht geladen werden. Es ist keine Valkey-Verbindung konfiguriert.",
+    "error.image.renew.valkeyunavailable": "Bild konnte nicht geladen werden. Valkey ist derzeit nicht erreichbar.",
     "error.image.renew.nostreamkey": "Bild konnte nicht geladen werden. Für diese Fläche ist kein SAE-Stream-Key gesetzt.",
     "error.image.renew.noframe": "Bild konnte nicht geladen werden. Im SAE-Stream ist kein aktuelles Bild verfügbar.",
     "error.image.renew.invalidframe": "Bild konnte nicht geladen werden. Das aktuelle Bild konnte nicht dekodiert werden.",

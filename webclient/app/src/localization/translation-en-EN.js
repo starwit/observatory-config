@@ -139,6 +139,7 @@ const translationEnEN = {
     "error.image.notunique": "Names must be set and unique!",
     "error.recording.novalkey": "Recording is not available: no Valkey connection is configured.",
     "error.image.renew.noredis": "Could not fetch an image. No Valkey connection is configured.",
+    "error.image.renew.valkeyunavailable": "Could not fetch an image. Valkey is currently not reachable.",
     "error.image.renew.nostreamkey": "Could not fetch an image. No SAE stream key is set for this area.",
     "error.image.renew.noframe": "Could not fetch an image. No current frame is available in the SAE stream.",
     "error.image.renew.invalidframe": "Could not fetch an image. The current frame could not be decoded.",
