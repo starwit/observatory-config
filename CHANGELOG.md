@@ -2,6 +2,14 @@
 
 Changelog of observatory-config.
 
+## Current Version (2026-12-15)
+
+### Bug Fixes
+
+-  show valkey unavailable message on image renew ([a7bcd](https://github.com/starwit/observatory-config/commit/a7bcdc36b812ada) flonix8)  
+-  duplicate and leaked stream subscriptions after valkey outage ([74cdd](https://github.com/starwit/observatory-config/commit/74cdd61fd653d1d) flonix8)  
+-  indicate disconnected valkey to user ([93e84](https://github.com/starwit/observatory-config/commit/93e843e912fc6f4) ztarbug)  
+
 ## refs/tags/2.5.0 (2026-11-25)
 
 ### Features
