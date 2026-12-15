@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import de.starwit.persistence.repository.DetectionObjectSummaryRepository;
+
 /**
  * Tests for RecordingPartitionService
  */
@@ -45,8 +47,14 @@ public class RecordingPartitionServiceTest {
      * Service wired to a mocked provisioner, configured with the partition parameters above.
      */
     private RecordingPartitionService serviceWithProvisioner(PartitionDdlProvisioner ddlProvisioner) {
+        return serviceWithProvisioner(ddlProvisioner, mock(DetectionObjectSummaryRepository.class));
+    }
+
+    private RecordingPartitionService serviceWithProvisioner(PartitionDdlProvisioner ddlProvisioner,
+            DetectionObjectSummaryRepository summaryRepository) {
         RecordingPartitionService service = serviceWithInitTime(PARTITION_INIT_TIME_UTC);
         ReflectionTestUtils.setField(service, "ddlProvisioner", ddlProvisioner);
+        ReflectionTestUtils.setField(service, "summaryRepository", summaryRepository);
         ReflectionTestUtils.setField(service, "PARTITION_RANGE", PARTITION_RANGE);
         ReflectionTestUtils.setField(service, "RETENTION_TIME", RETENTION_TIME);
         return service;
@@ -162,13 +170,16 @@ public class RecordingPartitionServiceTest {
         PartitionDdlProvisioner ddlProvisioner = mock(PartitionDdlProvisioner.class);
         when(ddlProvisioner.isPartitioningSupported()).thenReturn(true);
         when(ddlProvisioner.fetchPartitions(PARENT_TABLE)).thenReturn(List.of(expired, current));
-        RecordingPartitionService service = serviceWithProvisioner(ddlProvisioner);
+        DetectionObjectSummaryRepository summaryRepository = mock(DetectionObjectSummaryRepository.class);
+        RecordingPartitionService service = serviceWithProvisioner(ddlProvisioner, summaryRepository);
 
         service.init();
         service.runPartitionMaintenance();
 
         verify(ddlProvisioner).dropPartition(expired.getName());
         verify(ddlProvisioner, never()).dropPartition(current.getName());
+        // Object summaries without detections left in the remaining partitions are dropped as well
+        verify(summaryRepository).deleteEndedBefore(current.getFromBound());
         // Creation resumes at the end of the newest partition, which already covers the lookahead
         verify(ddlProvisioner, never()).createPartitionIfMissing(anyString(), any(), any());
     }

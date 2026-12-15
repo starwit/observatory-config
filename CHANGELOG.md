@@ -2,7 +2,7 @@
 
 Changelog of observatory-config.
 
-## Current Version (2026-11-25)
+## refs/tags/2.5.0 (2026-11-25)
 
 ### Features
 

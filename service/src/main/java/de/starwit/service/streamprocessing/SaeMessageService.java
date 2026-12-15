@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import de.starwit.persistence.entity.DetectionEntity;
 import de.starwit.persistence.repository.DetectionRepository;
 import de.starwit.service.dto.LiveDataStatusDto;
+import de.starwit.persistence.repository.DetectionBatchRepository;
 import de.starwit.service.dto.TrajectoryDto;
 import de.starwit.visionapi.Sae.BoundingBox;
 import de.starwit.visionapi.Sae.Detection;
@@ -34,7 +35,7 @@ public class SaeMessageService {
     private SimpMessagingTemplate template;
 
     @Autowired
-    private DetectionRepository detectionRepository;
+    private DetectionBatchRepository detectionBatchRepository;
 
     // Optional: the stream monitor is only present when the Redis stream listener is enabled (spring.data.redis.active).
     @Autowired(required = false)
@@ -63,11 +64,15 @@ public class SaeMessageService {
         log.debug("Sent " + trackedObjects.size() + " messages");
     }
 
+    /**
+     * Stores all detections of the message with a single insert statement.
+     */
     public void saveMessage(SaeMessage saeMessage, String streamId) {
-        saeMessage.getDetectionsList().forEach(detection -> {
-            log.debug("Saving detection: " + detection.getClassId() + ", " + detection.getObjectId());
-            detectionRepository.save(convertDetection(detection, saeMessage, streamId));
-        });
+        List<DetectionEntity> detections = new ArrayList<>(saeMessage.getDetectionsCount());
+        for (Detection detection : saeMessage.getDetectionsList()) {
+            detections.add(convertDetection(detection, saeMessage, streamId));
+        }
+        detectionBatchRepository.insertAll(detections);
     }
 
     private List<TrajectoryDto> convertToDTOs(SaeMessage saeMessage, String streamId) {
