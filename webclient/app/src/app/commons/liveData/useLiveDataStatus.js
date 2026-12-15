@@ -8,9 +8,11 @@ const TOAST_ID = "live-data-unavailable";
 
 /**
  * Polls the live data status while `active` is set and warns the user with a toast if no live data is available,
- * either because the connection to Redis/Valkey is down or because `streamKey` (if given) delivers no data.
+ * either because Valkey is disabled in the configuration, the connection to Valkey is down, or `streamKey` (if given)
+ * delivers no data.
  *
- * @returns {{brokerConnected: boolean, availableStreams: string[]} | null} the latest status, null until known
+ * @returns {{enabled: boolean, brokerConnected: boolean, availableStreams: string[]} | null} the latest status,
+ *          null until known
  */
 function useLiveDataStatus(active, streamKey) {
     const {t} = useTranslation();
@@ -27,7 +29,8 @@ function useLiveDataStatus(active, streamKey) {
         function poll() {
             messageRest.getLiveDataStatus()
                 .then(response => response.data)
-                .catch(() => ({brokerConnected: false, availableStreams: []}))
+                // a failed request means the backend can't be asked, not that Valkey is disabled
+                .catch(() => ({enabled: true, brokerConnected: false, availableStreams: []}))
                 .then(newStatus => {
                     if (!cancelled) setStatus(prev => isSameStatus(prev, newStatus) ? prev : newStatus);
                 });
@@ -42,9 +45,10 @@ function useLiveDataStatus(active, streamKey) {
     }, [active]);
 
     const message = !active || status === null ? null
-        : !status.brokerConnected ? t("liveData.unavailable.broker")
-            : streamKey && !status.availableStreams.includes(streamKey) ? t("liveData.unavailable.stream", {stream: streamKey})
-                : null;
+        : !status.enabled ? t("liveData.unavailable.disabled")
+            : !status.brokerConnected ? t("liveData.unavailable.broker")
+                : streamKey && !status.availableStreams.includes(streamKey) ? t("liveData.unavailable.stream", {stream: streamKey})
+                    : null;
 
     useEffect(() => {
         if (message === null) {
@@ -63,6 +67,7 @@ function useLiveDataStatus(active, streamKey) {
 
 function isSameStatus(a, b) {
     return a !== null
+        && a.enabled === b.enabled
         && a.brokerConnected === b.brokerConnected
         && [...a.availableStreams].sort().join() === [...b.availableStreams].sort().join();
 }

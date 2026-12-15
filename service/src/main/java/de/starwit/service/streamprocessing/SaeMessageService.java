@@ -36,7 +36,7 @@ public class SaeMessageService {
     @Autowired
     private DetectionRepository detectionRepository;
 
-    // Optional: the stream monitor is only present when the Redis stream listener is enabled (spring.redis.enabled).
+    // Optional: the stream monitor is only present when the Redis stream listener is enabled (spring.data.redis.active).
     @Autowired(required = false)
     private StreamAvailabilityService streamMonitorService;
 
@@ -48,10 +48,13 @@ public class SaeMessageService {
     }
 
     public LiveDataStatusDto getLiveDataStatus() {
-        if (streamMonitorService == null || !streamMonitorService.isConnected()) {
-            return new LiveDataStatusDto(false, List.of());
+        if (streamMonitorService == null) {
+            return new LiveDataStatusDto(false, false, List.of());
         }
-        return new LiveDataStatusDto(true, streamMonitorService.getAvailableStreams());
+        if (!streamMonitorService.isConnected()) {
+            return new LiveDataStatusDto(true, false, List.of());
+        }
+        return new LiveDataStatusDto(true, true, streamMonitorService.getAvailableStreams());
     }
 
     public void publishStompMessage(SaeMessage saeMessage, String streamId) {

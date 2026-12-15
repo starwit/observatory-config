@@ -111,12 +111,16 @@ function ObservationAreaDetail(props) {
     function onStartRecordingClick() {
 
         recordingRest.getRecordingStreams().then((result) => {
+            // Only update the button once the backend accepted the change (e.g. it rejects it when Valkey is disabled);
+            // errors are reported by the global error handler
             if (selectedArea?.saeStreamKey && result.data.includes(selectedArea.saeStreamKey)) {
-                recordingRest.stopRecording(selectedArea.saeStreamKey);
-                setShowRecordedTrajectoriesState(false);
+                recordingRest.stopRecording(selectedArea.saeStreamKey)
+                    .then(() => setShowRecordedTrajectoriesState(false))
+                    .catch(() => {});
             } else {
-                recordingRest.startRecording(selectedArea.saeStreamKey);
-                setShowRecordedTrajectoriesState(true);
+                recordingRest.startRecording(selectedArea.saeStreamKey)
+                    .then(() => setShowRecordedTrajectoriesState(true))
+                    .catch(() => {});
             }
         });
     }
@@ -201,7 +205,7 @@ function ObservationAreaDetail(props) {
                                         )}
                                         {liveTrajectoriesActive &&
                                             <TrajectoryDrawer
-                                                // remount to re-subscribe once Redis/Valkey is reachable again
+                                                // remount to re-subscribe once Valkey is reachable again
                                                 key={brokerConnected ? "connected" : "disconnected"}
                                                 stream={selectedArea.saeStreamKey}
                                                 width={width}

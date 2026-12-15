@@ -36,7 +36,7 @@ function ObservationAreaMap(props) {
     const availableStreams = liveDataStatus?.availableStreams ?? [];
     const availableStreamsKey = [...availableStreams].sort().join();
 
-    // (Re-)subscribe whenever the set of available streams changes, e.g. after Redis/Valkey is reachable again
+    // (Re-)subscribe whenever the set of available streams changes, e.g. after Valkey is reachable again
     useEffect(() => {
         setStreams(availableStreams);
         setMarkerList({});
