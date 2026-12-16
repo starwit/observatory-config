@@ -83,6 +83,23 @@ pg_dump -U observatoryconfig -h hostname -p PORT -Fc observatoryconfig -f 2026-1
 pg_restore -h localhost -p 5433 -U observatoryconfig -d observatoryconfig
 ```
 
+### Testing without a full SAE
+
+You don't need the full [SAE](https://github.com/starwit/starwit-awareness-engine) running while you develop. Record its output once with the [sae-introspection](https://github.com/starwit/sae-introspection) tools, then play the recording into the Valkey of this project's compose setup. Start the app with `spring.data.redis.active=true`.
+
+```bash
+# 1. start the full SAE (in starwit-awareness-engine/docker-compose)
+docker compose up
+# 2. record its output (here: 10 minutes of output)
+sae-record -s geomapper:stream1 -s sae-frame:stream1 -t 10m -o recording.saedump
+# 3. stop the SAE (both use port 6379)
+docker compose down
+# 4. start this project's compose setup (in deployment/), which includes Valkey
+docker compose -f noauth-docker-compose.yml up
+# 5. play the recording, looping, with timestamps shifted to now
+sae-play -l -t recording.saedump
+```
+
 ## API
 
 All backend functions are available via Swagger UI: http://localhost:8081/observatory-config/swagger-ui/index.html
