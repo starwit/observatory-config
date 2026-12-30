@@ -20,14 +20,10 @@ const VIEW = Object.freeze({
     TABLE: "table"
 });
 
-const VIEW_BUTTONS = [
-    {view: VIEW.CARDS, label: "button.viewlist", Icon: ViewList},
-    {view: VIEW.MAP, label: "button.map", Icon: Map},
-    {view: VIEW.TABLE, label: "button.table", Icon: TableRows}
-];
-
 function ObservationAreaOverview() {
     const [view, setView] = useState(VIEW.CARDS);
+    // the view that was active before the table has been opened
+    const [previousView, setPreviousView] = useState(VIEW.CARDS);
     const [isLiveTracking, setIsLiveTracking] = useState(false);
 
     const {t} = useTranslation();
@@ -49,6 +45,9 @@ function ObservationAreaOverview() {
     });
 
     function changeView(newView) {
+        if (newView !== VIEW.TABLE) {
+            setPreviousView(newView);
+        }
         setView(newView);
         setSelectedArea(null);
     }
@@ -153,19 +152,47 @@ function ObservationAreaOverview() {
         return null;
     }
 
-    function renderViewButtons() {
-        return VIEW_BUTTONS.filter(button => button.view !== view).map(({view: targetView, label, Icon}) => (
-            <Tooltip key={targetView} title={t(label)}>
+    function renderViewButton({label, icon, onClick, ...buttonProps}) {
+        return (
+            <Tooltip title={t(label)}>
                 <Button
                     sx={{height: "2rem", minWidth: "3rem"}}
-                    onClick={() => changeView(targetView)}
+                    onClick={onClick}
                     aria-label={t(label)}
                     variant="text"
-                    color="primary">
-                    <Icon />
+                    color="primary"
+                    {...buttonProps}>
+                    {icon}
                 </Button>
             </Tooltip>
-        ));
+        );
+    }
+
+    function renderMapSwitch() {
+        // stays unchanged while the table is open
+        if (previousView === VIEW.MAP) {
+            return renderViewButton({
+                label: "button.viewlist",
+                icon: <ViewList />,
+                onClick: () => changeView(VIEW.CARDS)
+            });
+        }
+        return renderViewButton({
+            label: "button.map",
+            icon: <Map />,
+            onClick: () => changeView(VIEW.MAP)
+        });
+    }
+
+    function renderTableSwitch() {
+        const active = view === VIEW.TABLE;
+        return renderViewButton({
+            label: "button.table",
+            icon: <TableRows />,
+            onClick: () => changeView(active ? previousView : VIEW.TABLE),
+            color: active ? "secondary" : "primary",
+            "aria-pressed": active
+        });
     }
 
     function renderSidebar() {
@@ -204,7 +231,8 @@ function ObservationAreaOverview() {
                     useFlexGap>
                     <Box sx={{flex: 1, display: "flex", justifyContent: "flex-start"}}>
                         <FormControl sx={{flexDirection: "row"}}>
-                            {renderViewButtons()}
+                            {renderMapSwitch()}
+                            {renderTableSwitch()}
                         </FormControl>
                     </Box>
                     <Box sx={{flex: 1, display: "flex", justifyContent: "center"}}>
