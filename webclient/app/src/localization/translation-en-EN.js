@@ -117,6 +117,7 @@ const translationEnEN = {
     "observationAreas.table.name": "Name",
     "observationAreas.table.coordinates": "Coordinates",
     "observationAreas.table.processing": "Analysis job",
+    "observationAreas.table.lastMessage": "Last message",
     "observationAreas.table.filter": "Filter",
     "observationAreas.table.search": "Search all columns",
     "observationAreas.table.noMatch": "No matching observation areas.",

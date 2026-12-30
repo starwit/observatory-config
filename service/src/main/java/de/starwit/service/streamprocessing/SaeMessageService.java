@@ -5,6 +5,7 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,6 +47,13 @@ public class SaeMessageService {
             return List.of();
         }
         return streamMonitorService.getAvailableStreams();
+    }
+
+    public Map<String, Long> getLastMessageTimestamps() {
+        if (streamMonitorService == null) {
+            return Map.of();
+        }
+        return streamMonitorService.getLastMessageTimestamps();
     }
 
     public LiveDataStatusDto getLiveDataStatus() {

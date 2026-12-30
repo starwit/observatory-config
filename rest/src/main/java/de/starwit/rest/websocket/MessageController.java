@@ -1,6 +1,7 @@
 package de.starwit.rest.websocket;
 
 import java.util.List;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +27,12 @@ public class MessageController {
     @GetMapping(value = "/streams")
     public List<String> getMessageStreams() {
         return saeMessageService.getAvailableStreams();
+    }
+
+    @Operation(summary = "get time of the last message (epoch milliseconds) by stream key")
+    @GetMapping(value = "/last-timestamps")
+    public Map<String, Long> getLastMessageTimestamps() {
+        return saeMessageService.getLastMessageTimestamps();
     }
 
     @Operation(summary = "get availability of live data (Redis/Valkey connection and active streams)")

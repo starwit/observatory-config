@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -37,6 +38,8 @@ public class StreamAvailabilityService {
 
     private final Set<String> availableStreams = ConcurrentHashMap.newKeySet();
 
+    private final Map<String, Long> lastMessageTimestamps = new ConcurrentHashMap<>();
+
     private volatile boolean connected = false;
 
     /**
@@ -45,6 +48,16 @@ public class StreamAvailabilityService {
      */
     public List<String> getAvailableStreams() {
         return availableStreams.stream().toList();
+    }
+
+    /**
+     * Timestamps are kept if a stream disappears or the connection is lost, as they still denote the last message
+     * that has been seen since application start.
+     *
+     * @return the time (epoch milliseconds) at which the last message was added to each known SAE stream, by stream key
+     */
+    public Map<String, Long> getLastMessageTimestamps() {
+        return Map.copyOf(lastMessageTimestamps);
     }
 
     /**
@@ -84,7 +97,7 @@ public class StreamAvailabilityService {
         // but smth to keep in mind
         Long serverTime = getServerTime();
         Set<String> recentlyUpdatedStreams = streamKeys.stream()
-                .filter(k -> (serverTime - getLastMessageTimestamp(k)) < maxAge.toMillis())
+                .filter(k -> (serverTime - updateLastMessageTimestamp(k)) < maxAge.toMillis())
                 .collect(Collectors.toSet());
 
         if (!setsEqual(recentlyUpdatedStreams, previouslyActiveStreams)) {
@@ -104,9 +117,14 @@ public class StreamAvailabilityService {
         });
     }
 
-    private Long getLastMessageTimestamp(String streamKey) {
-        String lastMessageId = redisTemplate.opsForStream().info(streamKey).lastEntryId();
-        Long lastMessageTimestamp = Long.parseLong(lastMessageId.split("-")[0]);
+    private long updateLastMessageTimestamp(String streamKey) {
+        // Unlike the last entry id, the last generated id is also available if all entries have been trimmed
+        String lastMessageId = redisTemplate.opsForStream().info(streamKey).lastGeneratedId();
+        long lastMessageTimestamp = Long.parseLong(lastMessageId.split("-")[0]);
+        // The id is 0-0 if the stream never contained a message
+        if (lastMessageTimestamp > 0) {
+            lastMessageTimestamps.put(streamKey, lastMessageTimestamp);
+        }
         return lastMessageTimestamp;
     }
 

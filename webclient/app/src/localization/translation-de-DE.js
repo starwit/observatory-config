@@ -117,6 +117,7 @@ const translationDeDE = {
     "observationAreas.table.name": "Name",
     "observationAreas.table.coordinates": "Koordinaten",
     "observationAreas.table.processing": "Analysejob",
+    "observationAreas.table.lastMessage": "Letzte Nachricht",
     "observationAreas.table.filter": "Filter",
     "observationAreas.table.search": "Alle Spalten durchsuchen",
     "observationAreas.table.noMatch": "Keine passenden Analysebereiche.",
