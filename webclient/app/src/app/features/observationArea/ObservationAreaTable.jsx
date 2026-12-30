@@ -18,6 +18,7 @@ import {
 import PropTypes from "prop-types";
 import {useState} from "react";
 import {useTranslation} from "react-i18next";
+import useLastMessageTimestamps from "../../commons/liveData/useLastMessageTimestamps";
 import ObservationAreaLinksMenu from "./ObservationAreaLinksMenu";
 import {filterAreas, formatCoordinates, SORT_COLUMN, sortAreas} from "./ObservationAreaTableModel";
 
@@ -25,25 +26,36 @@ const SORTABLE_COLUMNS = [
     {id: SORT_COLUMN.NAME, label: "observationAreas.table.name"},
     {id: SORT_COLUMN.COORDINATES, label: "observationAreas.table.coordinates"},
     {id: SORT_COLUMN.PROCESSING, label: "observationAreas.table.processing"},
-    {id: SORT_COLUMN.STREAM_KEY, label: "observationArea.saeStreamKey"}
+    {id: SORT_COLUMN.STREAM_KEY, label: "observationArea.saeStreamKey"},
+    {id: SORT_COLUMN.LAST_MESSAGE, label: "observationAreas.table.lastMessage"}
 ];
 
 function ObservationAreaTable(props) {
     const {observationAreas, onRowClick} = props;
-    const {t} = useTranslation();
+    const {t, i18n} = useTranslation();
+    const lastMessageTimestamps = useLastMessageTimestamps();
     const [sort, setSort] = useState({column: SORT_COLUMN.NAME, direction: "asc"});
     const [searchText, setSearchText] = useState("");
     const [filterAnchor, setFilterAnchor] = useState(null);
 
     const filterActive = searchText.trim() !== "";
     const visibleAreas = sortAreas(
-        filterAreas(observationAreas, searchText, getStatusText),
+        filterAreas(observationAreas, searchText, getStatusText, getLastMessageText),
         sort.column,
-        sort.direction
+        sort.direction,
+        lastMessageTimestamps
     );
 
     function getStatusText(area) {
         return area.processingEnabled ? t("button.tracking") : t("button.notTracking");
+    }
+
+    function getLastMessageText(area) {
+        const timestamp = lastMessageTimestamps[area.saeStreamKey];
+        if (timestamp == null) {
+            return "";
+        }
+        return new Date(timestamp).toLocaleString(i18n.language, {dateStyle: "medium", timeStyle: "medium"});
     }
 
     function changeSort(column) {
@@ -126,6 +138,7 @@ function ObservationAreaTable(props) {
                     />
                 </TableCell>
                 <TableCell>{area.saeStreamKey || "–"}</TableCell>
+                <TableCell sx={{whiteSpace: "nowrap"}}>{getLastMessageText(area) || "–"}</TableCell>
                 {/* clicks in the links menu must not open the details dialog */}
                 <TableCell onClick={event => event.stopPropagation()} sx={{cursor: "default"}}>
                     <ObservationAreaLinksMenu links={area.links} />
