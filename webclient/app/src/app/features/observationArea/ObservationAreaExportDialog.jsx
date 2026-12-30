@@ -1,22 +1,9 @@
 import React, {useEffect, useMemo, useState} from "react";
-import {
-    Button,
-    Checkbox,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Divider,
-    List,
-    ListItem,
-    ListItemButton,
-    ListItemIcon,
-    ListItemText,
-    Typography
-} from "@mui/material";
+import {Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography} from "@mui/material";
 import {useTranslation} from "react-i18next";
 import PropTypes from "prop-types";
 import ObservationAreaRest from "../../services/ObservationAreaRest";
+import SelectableList from "./SelectableList";
 
 function downloadJson(data) {
     const json = JSON.stringify(data, null, 2);
@@ -40,8 +27,6 @@ function ObservationAreaExportDialog(props) {
     const [exporting, setExporting] = useState(false);
 
     const areas = observationAreas ?? [];
-    const allSelected = areas.length > 0 && selectedIds.length === areas.length;
-    const someSelected = selectedIds.length > 0 && !allSelected;
 
     // preselect all areas whenever the dialog is opened
     useEffect(() => {
@@ -49,16 +34,6 @@ function ObservationAreaExportDialog(props) {
             setSelectedIds(areas.map(area => area.id));
         }
     }, [open, observationAreas]);
-
-    function toggleArea(id) {
-        setSelectedIds(current => current.includes(id) ?
-            current.filter(selectedId => selectedId !== id) :
-            [...current, id]);
-    }
-
-    function toggleAll() {
-        setSelectedIds(allSelected ? [] : areas.map(area => area.id));
-    }
 
     function exportSelected() {
         setExporting(true);
@@ -76,36 +51,10 @@ function ObservationAreaExportDialog(props) {
             <DialogContent dividers>
                 {areas.length === 0 ?
                     <Typography variant="body1">{t("observationAreas.empty")}</Typography> :
-                    <List dense disablePadding>
-                        <ListItem disablePadding>
-                            <ListItemButton onClick={toggleAll}>
-                                <ListItemIcon>
-                                    <Checkbox
-                                        edge="start"
-                                        checked={allSelected}
-                                        indeterminate={someSelected}
-                                        tabIndex={-1}
-                                        disableRipple />
-                                </ListItemIcon>
-                                <ListItemText primary={t("observationAreas.export.selectAll")} />
-                            </ListItemButton>
-                        </ListItem>
-                        <Divider />
-                        {areas.map(area => (
-                            <ListItem key={area.id} disablePadding>
-                                <ListItemButton onClick={() => toggleArea(area.id)}>
-                                    <ListItemIcon>
-                                        <Checkbox
-                                            edge="start"
-                                            checked={selectedIds.includes(area.id)}
-                                            tabIndex={-1}
-                                            disableRipple />
-                                    </ListItemIcon>
-                                    <ListItemText primary={area.name} secondary={area.saeStreamKey} />
-                                </ListItemButton>
-                            </ListItem>
-                        ))}
-                    </List>
+                    <SelectableList
+                        items={areas.map(area => ({key: area.id, primary: area.name, secondary: area.saeStreamKey}))}
+                        selectedKeys={selectedIds}
+                        onChange={setSelectedIds} />
                 }
             </DialogContent>
             <DialogActions>

@@ -57,7 +57,11 @@ public class ObservatoryService {
                     .retrieve().toBodilessEntity();
 
             log.debug("Cleared observatory configuration: HTTP " + deleteResponse.getStatusCode());
-        } catch (RestClientResponseException | ResourceAccessException ex) {
+        } catch (ResourceAccessException ex) {
+            log.warn("Observatory is not reachable at {}, configuration has not been synced", observatoryUri);
+            log.debug("Connection to observatory failed", ex);
+            return;
+        } catch (RestClientResponseException ex) {
             log.error("Could not clear existing jobs on observatory", ex);
             return;
         }
@@ -87,7 +91,11 @@ public class ObservatoryService {
                 log.debug("Successfully sent configuration to observatory: HTTP " + postResponse.getStatusCode());
             } catch (IllegalGeometryException e) {
                 log.error("Illegal geometry (needs to have either exactly 2 or more than 2 points)");
-            } catch (RestClientResponseException | ResourceAccessException ex) {
+            } catch (ResourceAccessException ex) {
+                log.warn("Observatory is not reachable at {}, region '{}' of observation area '{}' has not been synced",
+                        observatoryUri, polygon.getName(), observationAreaEntity.getName());
+                log.debug("Connection to observatory failed", ex);
+            } catch (RestClientResponseException ex) {
                 log.error("Could not send configuration to observatory", ex);
             }
         }

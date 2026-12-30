@@ -10,9 +10,10 @@ import ObservationAreaDialog, {MODE as ObservationAreaDialogMode} from "./Observ
 import ObservationAreaCard from "./ObservationAreaCard";
 import ObservationAreaMap from "./ObservationAreaMap";
 import ObservationAreaTable from "./ObservationAreaTable";
-import {ViewList, Map, FileDownload, TableRows} from "@mui/icons-material";
+import {ViewList, Map, FileDownload, FileUpload, TableRows} from "@mui/icons-material";
 import MapSidebar from "./MapSidebar";
 import ObservationAreaExportDialog from "./ObservationAreaExportDialog";
+import ObservationAreaImportDialog from "./ObservationAreaImportDialog";
 
 const VIEW = Object.freeze({
     CARDS: "cards",
@@ -35,6 +36,7 @@ function ObservationAreaOverview() {
     const [updateDialogMode, setUpdateDialogMode] = useState(ObservationAreaDialogMode.CREATE);
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
     const [openExportDialog, setOpenExportDialog] = useState(false);
+    const [openImportDialog, setOpenImportDialog] = useState(false);
     const [viewState, setViewState] = useState({
         longitude: 0,
         latitude: 36.7,
@@ -152,7 +154,7 @@ function ObservationAreaOverview() {
         return null;
     }
 
-    function renderViewButton({label, icon, onClick, ...buttonProps}) {
+    function renderToolbarButton({label, icon, onClick, ...buttonProps}) {
         return (
             <Tooltip title={t(label)}>
                 <Button
@@ -171,13 +173,13 @@ function ObservationAreaOverview() {
     function renderMapSwitch() {
         // stays unchanged while the table is open
         if (previousView === VIEW.MAP) {
-            return renderViewButton({
+            return renderToolbarButton({
                 label: "button.viewlist",
                 icon: <ViewList />,
                 onClick: () => changeView(VIEW.CARDS)
             });
         }
-        return renderViewButton({
+        return renderToolbarButton({
             label: "button.map",
             icon: <Map />,
             onClick: () => changeView(VIEW.MAP)
@@ -186,7 +188,7 @@ function ObservationAreaOverview() {
 
     function renderTableSwitch() {
         const active = view === VIEW.TABLE;
-        return renderViewButton({
+        return renderToolbarButton({
             label: "button.table",
             icon: <TableRows />,
             onClick: () => changeView(active ? previousView : VIEW.TABLE),
@@ -241,16 +243,16 @@ function ObservationAreaOverview() {
                         </Typography>
                     </Box>
                     <Box sx={{flex: 1, display: "flex", justifyContent: "flex-end"}}>
-                        <Tooltip title={t("button.export")}>
-                            <Button
-                                sx={{height: "2rem", minWidth: "3rem"}}
-                                onClick={() => setOpenExportDialog(true)}
-                                aria-label={t("button.export")}
-                                variant="text"
-                                color="primary">
-                                <FileDownload />
-                            </Button>
-                        </Tooltip>
+                        {renderToolbarButton({
+                            label: "button.import",
+                            icon: <FileUpload />,
+                            onClick: () => setOpenImportDialog(true)
+                        })}
+                        {renderToolbarButton({
+                            label: "button.export",
+                            icon: <FileDownload />,
+                            onClick: () => setOpenExportDialog(true)
+                        })}
                     </Box>
                 </Stack>
             </AppBar>
@@ -284,6 +286,11 @@ function ObservationAreaOverview() {
                     open={openExportDialog}
                     onClose={() => setOpenExportDialog(false)}
                     observationAreas={observationAreas}
+                />
+                <ObservationAreaImportDialog
+                    open={openImportDialog}
+                    onClose={() => setOpenImportDialog(false)}
+                    onImported={reloadObservationAreas}
                 />
                 <AddFabButton onClick={createArea} />
             </Container>

@@ -18,6 +18,10 @@ class ObservationAreaRest extends CrudRest {
         return axios.get(this.baseUrl + "/export", {params: {ids: ids.join(",")}});
     }
 
+    importAreas(config) {
+        return axios.post(this.baseUrl + "/import", config);
+    }
+
     updateProcessingStatus(id, processingEnabledStatus) {
         return axios.post(this.baseUrl + "/update-processing-status/" + id + "/" +processingEnabledStatus);
     }

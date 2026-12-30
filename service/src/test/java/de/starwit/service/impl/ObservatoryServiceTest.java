@@ -1,12 +1,19 @@
 package de.starwit.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import java.math.BigDecimal;
 import java.net.URI;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import de.starwit.persistence.entity.CameraEntity;
 import de.starwit.persistence.entity.ClassificationEntity;
@@ -14,10 +21,26 @@ import de.starwit.persistence.entity.ObservationAreaEntity;
 import de.starwit.persistence.entity.PointEntity;
 import de.starwit.persistence.entity.PolygonEntity;
 import de.starwit.persistence.enums.DirectionEnum;
+import de.starwit.persistence.repository.ObservationAreaRepository;
 import de.starwit.service.dto.ObservatoryDto;
 import de.starwit.service.impl.ObservatoryService.IllegalGeometryException;
 
 public class ObservatoryServiceTest {
+
+    @Test
+    public void testUnreachableObservatoryIsLoggedAsWarning() {
+        Logger log = mock(Logger.class);
+        // nothing listens on port 1
+        ObservatoryService testee = new ObservatoryService(URI.create("http://localhost:1/observatory"));
+        ReflectionTestUtils.setField(testee, "observationAreaRepository", mock(ObservationAreaRepository.class));
+        ReflectionTestUtils.setField(testee, "log", log);
+
+        testee.triggerConfigurationSync();
+
+        verify(log).warn("Observatory is not reachable at {}, configuration has not been synced",
+                URI.create("http://localhost:1/observatory/"));
+        verify(log, never()).error(anyString(), any(Throwable.class));
+    }
 
     @Test
     public void testToObservatoryDtoPixelLine() throws IllegalGeometryException {
