@@ -33,6 +33,7 @@ import de.starwit.service.dto.ObservationAreaDto;
 import de.starwit.service.dto.RegionDto;
 import de.starwit.service.impl.ClassificationService;
 import de.starwit.service.impl.ConfigExportService;
+import de.starwit.service.impl.ConfigImportService;
 import de.starwit.service.impl.ObservatoryService;
 import de.starwit.service.impl.ObservationAreaService;
 import de.starwit.service.impl.PointService;
@@ -66,6 +67,9 @@ public class ObservationAreaController {
     @Autowired
     private ConfigExportService configExportService;
 
+    @Autowired
+    private ConfigImportService configImportService;
+
     private ObservationAreaMapper mapper = new ObservationAreaMapper();
 
     @Operation(summary = "Get all observationarea")
@@ -84,6 +88,14 @@ public class ObservationAreaController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .body(configExportService.export(ids));
+    }
+
+    @Operation(summary = "Import exported configurations; always creates new observation areas with processing disabled")
+    @PostMapping(value = "/import")
+    public List<Long> importConfig(@RequestBody ConfigExportDto config) throws NotificationException {
+        List<Long> createdIds = configImportService.importConfig(config);
+        observatoryService.triggerConfigurationSync();
+        return createdIds;
     }
 
     @Operation(summary = "Get observationarea with id")
