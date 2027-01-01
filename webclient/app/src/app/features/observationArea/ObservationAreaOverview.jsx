@@ -9,12 +9,21 @@ import ObservationAreaRest from "../../services/ObservationAreaRest";
 import ObservationAreaDialog, {MODE as ObservationAreaDialogMode} from "./ObservationAreaDialog";
 import ObservationAreaCard from "./ObservationAreaCard";
 import ObservationAreaMap from "./ObservationAreaMap";
-import {ViewList, Map, FileDownload} from "@mui/icons-material";
+import ObservationAreaTable from "./ObservationAreaTable";
+import {ViewList, Map, FileDownload, TableRows} from "@mui/icons-material";
 import MapSidebar from "./MapSidebar";
 import ObservationAreaExportDialog from "./ObservationAreaExportDialog";
 
+const VIEW = Object.freeze({
+    CARDS: "cards",
+    MAP: "map",
+    TABLE: "table"
+});
+
 function ObservationAreaOverview() {
-    const [map, setMap] = useState(false);
+    const [view, setView] = useState(VIEW.CARDS);
+    // the view that was active before the table has been opened
+    const [previousView, setPreviousView] = useState(VIEW.CARDS);
     const [isLiveTracking, setIsLiveTracking] = useState(false);
 
     const {t} = useTranslation();
@@ -35,8 +44,11 @@ function ObservationAreaOverview() {
         bearing: 0
     });
 
-    function toggleView() {
-        setMap(!map);
+    function changeView(newView) {
+        if (newView !== VIEW.TABLE) {
+            setPreviousView(newView);
+        }
+        setView(newView);
         setSelectedArea(null);
     }
 
@@ -95,7 +107,7 @@ function ObservationAreaOverview() {
     }
 
     function renderMap() {
-        if (map) {
+        if (view === VIEW.MAP) {
             return (
                 <ObservationAreaMap
                     data={observationAreas}
@@ -110,13 +122,17 @@ function ObservationAreaOverview() {
     }
 
     function renderObservationAreas() {
-        if (!map) {
+        if (view !== VIEW.MAP) {
             if (!observationAreas) {
                 return <LoadingSpinner message={t("observationAreas.loading")} />;
             }
 
             if (observationAreas.length === 0) {
                 return <Typography variant="body1">{t("observationAreas.empty")}</Typography>;
+            }
+
+            if (view === VIEW.TABLE) {
+                return <ObservationAreaTable observationAreas={observationAreas} onRowClick={editArea} />;
             }
 
             return (
@@ -136,19 +152,51 @@ function ObservationAreaOverview() {
         return null;
     }
 
-    function renderToggleButton() {
-        if (map) {
-            return (
-                <Button sx={{height: "2rem", minWidth: "3rem"}} onClick={toggleView} variant="text" color="primary"><ViewList /></Button>
-            );
-        }
+    function renderViewButton({label, icon, onClick, ...buttonProps}) {
         return (
-            <Button sx={{height: "2rem", minWidth: "3rem"}} onClick={toggleView} variant="text" color="primary"><Map /></Button>
+            <Tooltip title={t(label)}>
+                <Button
+                    sx={{height: "2rem", minWidth: "3rem"}}
+                    onClick={onClick}
+                    aria-label={t(label)}
+                    variant="text"
+                    color="primary"
+                    {...buttonProps}>
+                    {icon}
+                </Button>
+            </Tooltip>
         );
     }
 
+    function renderMapSwitch() {
+        // stays unchanged while the table is open
+        if (previousView === VIEW.MAP) {
+            return renderViewButton({
+                label: "button.viewlist",
+                icon: <ViewList />,
+                onClick: () => changeView(VIEW.CARDS)
+            });
+        }
+        return renderViewButton({
+            label: "button.map",
+            icon: <Map />,
+            onClick: () => changeView(VIEW.MAP)
+        });
+    }
+
+    function renderTableSwitch() {
+        const active = view === VIEW.TABLE;
+        return renderViewButton({
+            label: "button.table",
+            icon: <TableRows />,
+            onClick: () => changeView(active ? previousView : VIEW.TABLE),
+            color: active ? "secondary" : "primary",
+            "aria-pressed": active
+        });
+    }
+
     function renderSidebar() {
-        if (map && selectedArea != null) {
+        if (view === VIEW.MAP && selectedArea != null) {
             return (<MapSidebar
                 selected={selectedArea}
                 observationAreas={observationAreas}
@@ -182,8 +230,9 @@ function ObservationAreaOverview() {
                     }}
                     useFlexGap>
                     <Box sx={{flex: 1, display: "flex", justifyContent: "flex-start"}}>
-                        <FormControl>
-                            {renderToggleButton()}
+                        <FormControl sx={{flexDirection: "row"}}>
+                            {renderMapSwitch()}
+                            {renderTableSwitch()}
                         </FormControl>
                     </Box>
                     <Box sx={{flex: 1, display: "flex", justifyContent: "center"}}>

@@ -1,7 +1,7 @@
 import axios from "axios";
 
 // Separate instance without the global error interceptor: the status is polled, and a failing poll is
-// reported as "no live data" instead of an error toast on every attempt.
+// handled by the caller instead of showing an error toast on every attempt.
 const statusClient = axios.create();
 
 class MessageRest {
@@ -15,6 +15,10 @@ class MessageRest {
 
     getLiveDataStatus = () => {
         return statusClient.get(this.baseUrl + "/status");
+    };
+
+    getLastMessageTimestamps = () => {
+        return statusClient.get(this.baseUrl + "/last-timestamps");
     };
 }
 
